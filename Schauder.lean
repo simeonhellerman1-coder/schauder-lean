@@ -43,10 +43,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Upstream Scarf.lean blob: e202d7a8c1d0f3f31e5d8565d3c59a8442dfac3d
-Initial compatibility probe for Mathlib v4.19.0.
+
 -/
 
---import LLMlean
+
 
 section fiberlemma
 
@@ -162,7 +162,7 @@ lemma Nonempty_of_Dominant (h : IST.isDominant σ C) : C.Nonempty := by
   obtain ⟨j,hj⟩ := h default
   exact ⟨j, hj.1⟩
 
-/- Lemma 1 -/
+/- Dominance and the minima of the indexed orders (Lemma 1). -/
 omit [Inhabited T] in
 lemma Dominant_of_subset (σ τ : Finset T) (C : Finset I) :
   τ ⊆ σ → isDominant σ C  → isDominant τ C := by
@@ -292,7 +292,7 @@ abbrev isOutsideDoor := IST.isDoor τ D ∧ τ = Finset.empty
 variable (τ D) in
 abbrev isInternalDoor := IST.isDoor τ D ∧ τ.Nonempty
 
-/- Lemma 2-/
+/- Cardinality constraints for dominant cells (Lemma 2). -/
 omit [Inhabited T] [DecidableEq T] [DecidableEq I] in
 lemma outsidedoor_singleton (i : I) : IST.isOutsideDoor Finset.empty {i} := by
   constructor
@@ -308,7 +308,7 @@ lemma outsidedoor_singleton (i : I) : IST.isOutsideDoor Finset.empty {i} := by
   · rfl
 
 
---variable (τ D) in
+
 omit [Inhabited T] [DecidableEq T] [DecidableEq I] in
 lemma outsidedoor_is_singleton (h : IST.isOutsideDoor τ  D) :  τ = Finset.empty ∧  ∃ i, D = {i} := by
   obtain ⟨h1, h2⟩ := h
@@ -984,7 +984,7 @@ lemma incident_room_eq_of_both_M_empty [Fintype T]
       subst i
       exact Or.inr ⟨hσ, hC⟩
 
-/- Lemma 3-/
+/- Classification of internal door incidences (Lemma 3). -/
 omit [Inhabited T] in
 /- The incidence count hinges on each internal door belonging to exactly two rooms.
 The preceding classification handles the possible extensions of a door. -/
@@ -1162,7 +1162,7 @@ noncomputable section Scarf
 open Classical
 
 
---variable [IST : IndexedLOrder I T]
+
 
 variable (c : T → I) (σ : Finset T) (C : Finset I)
 
@@ -1226,7 +1226,7 @@ lemma room_of_colorful (h : IST.isColorful c σ C) : IST.isRoom σ C := by
 def pick_colorful_point (h : IST.isColorful c σ C): σ := Classical.choice (sigma_nonempty_of_room (room_of_colorful h)).to_subtype
 
 
--- Easy
+
 /- Lemma 4 -/
 omit [Inhabited T] [DecidableEq T] in
 lemma NC_of_outsidedoor (h : isOutsideDoor σ C) : isNearlyColorful c σ C  := by
@@ -2070,7 +2070,7 @@ lemma even_card_filter_not_isOutsideDoor (i : I) :
   rw [counteq]
   simp only [even_two, Even.mul_left]
 
-/- Easy -/
+
 omit [Fintype T] [Fintype I] [Inhabited T] in
 variable {c} in
 lemma isTypedNC_of_isDoorof_of_not_isColorful (h1 : isTypedNC c i τ D)
@@ -2256,7 +2256,7 @@ end JuliuszS.Schauder
 -- MIT license and copyright notice retained above. Upstream blob: b294d4a85de8a9f5b1e108b412d6e0800da3ed90
 namespace MiniJulesA
 section
-/-- A dependent product of finite, indexed by finite, is a finite. -/
+/-- A dependent product of finite types over a finite index type is finite. -/
 instance Pi.Lex.finite {α : Type*} {β : α → Type*} [DecidableEq α] [Finite α]
     [∀ a, Finite (β a)] : Finite (Πₗ a, β a) :=
         (Equiv.finite_iff toLex).1 Pi.finite
@@ -2624,7 +2624,7 @@ theorem size_bound_out (σ : Finset (TT n l)) (C : Finset (Fin n)) (h : TT.ILO.i
 
 section Brouwer
 
---instance stdSimplex.cpt : CompactSpace ↑(stdSimplex ℝ (Fin n)) := inferInstance
+
 
 variable (f : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin n))
 
@@ -2684,7 +2684,7 @@ lemma Fcolor_le (x : TT n l) :
 
 section finiteness
 
--- Define subsequence function
+-- Construct a strictly increasing subsequence of natural-number indices.
 def mk_subseq (f : ℕ → ℕ) (h : ∀ n, n < f n) : ℕ → ℕ
   | 0 => f 0
   | n+1 => f (mk_subseq f h n)
@@ -2764,7 +2764,7 @@ lemma constant_index_set_nonempty : Nonempty {(a, g) :(Finset (Fin n)) × (ℕ �
   use ⟨a,g⟩; simp [hg]
 
 
-/- room_seq ∘ gpkg.1.2 has constant value equal to gpkg.1.1-/
+/- The selected subsequence has a constant index set. -/
 def gpkg :=  Classical.choice $ constant_index_set_nonempty f
 
 abbrev g1 := gpkg f |>.1.2
@@ -2773,7 +2773,7 @@ abbrev g1 := gpkg f |>.1.2
 open Topology
 open Filter
 
-/- room_seq ∘ g1 ∘ hpkg.1.2 converge to a point in finiteSimplex-/
+/- Extract a further subsequence converging in the compact standard simplex. -/
 
 lemma dominant_coords_tend_to_zero (f : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin n)) (C : Finset (Fin n)) (g : ℕ ↪o ℕ) (h_const : ∀ l', (room_seq f (g l')).1.2 = C) :
   ∀ i ∉ C, Filter.Tendsto (fun l' => (room_point_std_seq f (g l')).1 i) Filter.atTop (𝓝 0) := by
@@ -3320,9 +3320,9 @@ theorem compact_image_explicit_approximation (C K : Set E)
   · intro z
     exact lt_of_le_of_lt (barycenter_error_le y (ε / 2) z (hc z)) (by linarith)
 
-/-- Integration bridge: Brouwer on standard simplices gives approximate fixed
-points for continuous maps with compact image. Brouwer is an explicit input,
-not an axiom or a claimed discharge of Division B1. -/
+/-- Brouwer on standard simplices gives approximate fixed points for continuous
+maps with compact image, by applying it to the composition of the coefficient,
+self-map and barycenter maps. -/
 theorem approximate_fixed_point_of_simplex_brouwer (C : Set E)
     (hC : Convex ℝ C) (hne : C.Nonempty)
     (T : C → C) (hT : Continuous (fun x => (T x : E)))
@@ -3405,8 +3405,7 @@ theorem schauder_of_simplex_brouwer (C : Set E)
   exact exact_fixed_point_of_approximate C T hT hK
     (fun ε hε => approximate_fixed_point_of_simplex_brouwer C hC hne T hT hK hB ε hε)
 
-/-- Universally quantified interface for the EMB fixed-point assembly.
-The only fixed-point input is finite-dimensional Brouwer. -/
+/-- Uniform fixed-point interface parameterized by finite-dimensional Brouwer. -/
 theorem schauder_interface_of_simplex_brouwer (C : Set E)
     (hC : Convex ℝ C) (hne : C.Nonempty)
     (hB : ∀ m : ℕ, 0 < m →
@@ -3506,16 +3505,14 @@ theorem schauder_of_nonempty_subtype (C : Set E)
 
 end MiniJulesB
 
-/- Final Division B2 handover. All mathematical declarations preserved from R15.
-Integration entry point: MiniJulesB.schauder_interface_of_simplex_brouwer.
-The independent Brouwer theorem must supply its explicit hB argument.
-No additional mathematical obligations are assigned to Division B2. -/
+/- The approximation lemmas above take Brouwer as an explicit argument.
+The public theorems below instantiate it with the simplex proof in this file. -/
 
 
-/-! Standalone public entrypoints; no EMB dependencies. -/
+/-! ## Public fixed-point theorems -/
 namespace Schauder.Public
 
-/- Principal theorem: compactness of the image, rather than of the domain,
+/-- Principal theorem: compactness of the image, rather than of the domain,
 suffices. The Brouwer input of the approximation theorem is discharged by
 the finite-dimensional proof above. -/
 theorem compact_image_fixed_point
@@ -3533,7 +3530,7 @@ theorem compact_image_fixed_point
     exact MiniJulesA.Brouwer (n := N) (f := F) hF
   exact MiniJulesB.schauder_of_continuous_selfmap C hC hne T hT hcompact hB
 
-/- Classical compact-convex-domain formulation, obtained from the same argument. -/
+/-- Classical compact-convex-domain formulation, obtained from the same argument. -/
 theorem compact_domain_fixed_point
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (K : Set E) (hcompact : IsCompact K)
