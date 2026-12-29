@@ -1,6 +1,23 @@
 import Mathlib
-/-! P2-R01 standalone proof extraction. Source Mini-Jules A R14 and
-Mini-Jules B R16. Upstream MIT license preserved below. -/
+/-!
+# Brouwer and Schauder fixed-point theorems
+
+This file proves Schauder's theorem for a continuous self-map of a nonempty
+convex subset of a real normed space whose image is compact. Neither ambient
+completeness nor closedness of the domain is required.
+
+The argument has four parts:
+1. Scarf's finite combinatorial theorem, via parity of room-door incidences.
+2. Brouwer on standard simplices, using increasingly fine rational grids.
+3. Continuous finite-dimensional approximation of the compact image, followed
+   by a compactness argument turning approximate fixed points into an exact one.
+4. Public interfaces and examples, including ambient maps and finite images.
+
+The main entry point is `Schauder.Public.compact_image_fixed_point`.
+The compact-domain version is `Schauder.Public.compact_domain_fixed_point`.
+The upstream MIT notice and source attribution below apply to the inherited
+Scarf machinery; the rational-grid attribution is recorded at its definition.
+-/
 section CertifiedScarfAndBrouwer
 /-
 MIT License
@@ -131,6 +148,8 @@ set_option quotPrecheck false
 local notation  lhs "<[" i "]" rhs => (IST i).lt lhs rhs
 local notation  lhs "≤[" i "]" rhs => (IST i).le lhs rhs
 
+/- Scarf's combinatorial setting: each index determines an order on a finite set.
+Dominant subsets and their associated index sets are the cells of the argument. -/
 namespace IndexedLOrder
 variable (σ : Finset T) (C : Finset I)
 
@@ -967,6 +986,8 @@ lemma incident_room_eq_of_both_M_empty [Fintype T]
 
 /- Lemma 3-/
 omit [Inhabited T] in
+/- The incidence count hinges on each internal door belonging to exactly two rooms.
+The preceding classification handles the possible extensions of a door. -/
 theorem internal_door_two_rooms [Fintype T] (τ : Finset T) (D : Finset I)
     (h_int_door : IST.isInternalDoor τ D) :
     ∃ (σ₁ σ₂ : Finset T) (C₁ C₂ : Finset I),
@@ -2165,6 +2186,8 @@ lemma odd_of_odd_add_even_eq_add_even {a b c d : ℕ}
   exact Nat.not_odd_iff_even.2 evencd oddab
 
 
+/- Double counting the incidences modulo two forces an odd number of colorful
+incidences, because the outside contribution is odd and internal contributions are even. -/
 lemma odd_card_filter_isColorful (i : I) : Odd (Finset.filter (fun (x: (Finset T× Finset I) × Finset T × Finset I) =>  isColorful c x.2.1 x.2.2) (doubleCountingSet c i)).card
 := by
   let s := doubleCountingSet c i
@@ -2180,6 +2203,7 @@ lemma odd_card_filter_isColorful (i : I) : Odd (Finset.filter (fun (x: (Finset T
 
 variable [Inhabited I]
 
+/- The parity conclusion implies existence of a colorful cell. -/
 theorem Scarf : (IST.colorful c).Nonempty := by
   have cardpos := Odd.pos $ odd_card_filter_isColorful c default
   replace nonempty:= Finset.card_pos.1 cardpos
@@ -2195,11 +2219,10 @@ end IndexedLOrder
 
 
 /-!
-Juliusz S. (I), independent Schauder Division B, R01.
+## Compact-image preliminaries
 
-Pinned EMB Mathlib: v4.19.0. The accepted R51 source is not modified.
-This initial increment proves three elementary compact-image facts.
-No fixed-point theorem is granted, claimed, or assumed.
+A subtype self-map has nonempty image in its domain, and a compact image
+is closed in the ambient normed space.
 -/
 
 open Set
@@ -2226,7 +2249,7 @@ theorem compact_image_closed (C : Set E) (T : C → C)
 
 end JuliuszS.Schauder
 
--- R03: resubmission after restoration of historical pair.
+-- The following rational-grid construction supplies the finite-dimensional theorem.
 
 
 -- Rational grid adapted from math-xmum/Brouwer, Gametheory/Brouwer.lean
@@ -2245,6 +2268,8 @@ open IndexedLOrder
 
 variable (n l : ℕ+) (i : Fin n)
 
+/- Integer-coordinate grid of mesh 1/l on the standard simplex: the coordinates
+are nonnegative and sum to l before normalization. -/
 abbrev TT := {x : Πₗ (_ : Fin n), Fin (l+1) | ∑ i, (x i : ℕ)  = l}
 
 instance TT.finite : Finite (TT n l) := by
@@ -2324,6 +2349,8 @@ lemma TT.Ilt_keyprop (a b : TT n l) :
   exact Prod.Lex.left a b h
 
 
+/- Dominance bounds coordinate variation on a grid cell. These estimates are used
+to control the diameter of the selected colorful cells as the mesh tends to zero. -/
 lemma size_bound_key (σ : Finset (TT n l)) (C : Finset (Fin n)) (h : TT.ILO.isDominant σ C)
 (h2 : σ.Nonempty):
   l < ∑ k ∈ C, (σ.image (fun x => (x k : ℕ))).min' (h2.image _) + C.card := by
@@ -2624,6 +2651,8 @@ noncomputable def simplex_pick (x  y : stdSimplex ℝ (Fin n)) := Classical.choi
 
 
 
+/- Color each grid point by a coordinate in which its image does not exceed it,
+using the simplex coordinate-sum constraint to guarantee such a coordinate. -/
 def Fcolor (x : TT n l) : Fin n := simplex_pick (TTtostdSimplex x) (f (TTtostdSimplex x))
 
 def room_seq (l' : ℕ) :=
@@ -2825,6 +2854,7 @@ Use
 -- OrderEmbedding.strictMono: (f : α ↪o β), StrictMono ⇑f
 -/
 
+/- The selected cells shrink in diameter along the extracted subsequence. -/
 theorem tendsto_diam_to_zero (f : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin n)) :
   Tendsto
     (fun k =>
@@ -2893,6 +2923,8 @@ theorem tendsto_diam_to_zero (f : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le (tendsto_const_nhds : Tendsto (fun _ => (0:ℝ)) atTop (𝓝 0)) h_C_div_l_tends_to_zero (fun _ => Metric.diam_nonneg) hC_bound
 
 
+/- Continuity transfers the coordinate inequalities from the selected grid points
+to their common limit. The simplex normalization then forces equality. -/
 theorem f_coords_ge_z_coords (f : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin n)) (hf : Continuous f) :
   ∀ i ∈ (gpkg f).1.1, (f (hpkg f).1.1).1 i ≥ ((hpkg f).1.1).1 i := by
       let z := (hpkg f).1.1
@@ -2978,6 +3010,7 @@ theorem f_coords_ge_z_coords (f : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin
 
       exact le_of_tendsto_of_tendsto y_seq_φ_coord_converges f_y_seq_φ_coord_converges (Eventually.of_forall (fun l' => h_ineq (φ l')))
 
+/- Brouwer's fixed-point theorem on a nonempty standard real simplex. -/
 theorem Brouwer (hf : Continuous f): ∃ x , f x = x := by
   let z := (hpkg f).1.1
   let C := (gpkg f).1.1
@@ -3033,9 +3066,10 @@ end CertifiedScarfAndBrouwer
 
 /-! Certified compact approximation and Schauder proof. -/
 /-!
-Mini-Jules B, Division B2, R16: continuous finite weights.
-Pinned Mathlib v4.19.0. No fixed-point theorem or approximation
-axiom is introduced. This is a standalone module.
+## Finite-dimensional approximation
+
+A finite open-ball cover of the compact image yields continuous normalized
+weights and a barycentric approximation with values in the convex domain.
 -/
 
 open Set
@@ -3046,6 +3080,8 @@ namespace MiniJulesB
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable {n : ℕ}
 
+/- The score is a truncated distance-to-center weight. It vanishes outside the
+open ball of radius epsilon, and is positive inside that ball. -/
 noncomputable def score (y : Fin n → E) (ε : ℝ) (i : Fin n) (x : E) : ℝ :=
   max 0 (ε - ‖x - y i‖)
 
@@ -3085,6 +3121,8 @@ theorem denominator_pos (y : Fin n → E) (ε : ℝ) (x : E)
   exact Finset.sum_pos' (fun j hj => score_nonneg y ε j x)
     ⟨i, Finset.mem_univ i, score_pos y ε i x hi⟩
 
+/- Normalize the scores by their sum. On the covered compact set the denominator
+is positive, so the resulting coefficients are continuous and sum to one. -/
 noncomputable def coefficient (y : Fin n → E) (ε : ℝ)
     (i : Fin n) (x : E) : ℝ :=
   score y ε i x / denominator y ε x
@@ -3149,6 +3187,8 @@ theorem coefficient_zero_of_radius_le (y : Fin n → E) (ε : ℝ)
   unfold coefficient score
   rw [max_eq_left (sub_nonpos.mpr h), zero_div]
 
+/- The weighted average lies in the convex domain. Only centers within epsilon
+of the input contribute, giving the approximation error bound. -/
 noncomputable def barycenter (y : Fin n → E) (ε : ℝ) (x : E) : E :=
   ∑ i : Fin n, coefficient y ε i x • y i
 
@@ -3228,6 +3268,8 @@ theorem simplex_factorization (C K : Set E) (hC : Convex ℝ C)
     (simplexBarycenter C hC y hy (simplexCoefficients K y ε hcover x) : E)
       = barycenter y ε (x : E) := rfl
 
+/- Factor the approximation through a standard simplex: the coefficient map
+encodes a point of the compact image and the barycenter map decodes it. -/
 theorem compact_image_simplex_approximation (C K : Set E)
     (hC : Convex ℝ C) (hK : IsCompact K) (hKC : K ⊆ C)
     (hne : K.Nonempty) (ε : ℝ) (hε : 0 < ε) :
@@ -3311,6 +3353,10 @@ theorem approximate_fixed_point_of_simplex_brouwer (C : Set E)
   rwa [hz] at he
 
 open Filter Topology in
+/- Choose approximate fixed points with errors tending to zero. Their images
+have a convergent subsequence by compactness; the points themselves converge
+to the same limit. The limit lies in the image, hence in the domain, and
+continuity gives the fixed-point equality. -/
 theorem exact_fixed_point_of_approximate (C : Set E)
     (T : C → C) (hT : Continuous (fun x => (T x : E)))
     (hK : IsCompact (Set.range (fun x => (T x : E))))
@@ -3469,6 +3515,9 @@ No additional mathematical obligations are assigned to Division B2. -/
 /-! Standalone public entrypoints; no EMB dependencies. -/
 namespace Schauder.Public
 
+/- Principal theorem: compactness of the image, rather than of the domain,
+suffices. The Brouwer input of the approximation theorem is discharged by
+the finite-dimensional proof above. -/
 theorem compact_image_fixed_point
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (C : Set E) (hC : Convex ℝ C) (hne : C.Nonempty)
@@ -3484,6 +3533,7 @@ theorem compact_image_fixed_point
     exact MiniJulesA.Brouwer (n := N) (f := F) hF
   exact MiniJulesB.schauder_of_continuous_selfmap C hC hne T hT hcompact hB
 
+/- Classical compact-convex-domain formulation, obtained from the same argument. -/
 theorem compact_domain_fixed_point
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (K : Set E) (hcompact : IsCompact K)
@@ -3519,10 +3569,7 @@ theorem schauder_fixed_point {E : Type*}
   exact ⟨x.val, x.property, congrArg Subtype.val hx⟩
 
 /-!
-Publication P2-R02: certified-interface candidate additions.
-Retain all 57 P2-R01 audit targets; add three natural, public-facing
-compact-image and compact-domain adapters. No new hypothesis about
-EMB, no axiom or fixed-point grant.
+## Subtype and ambient-map interfaces
 -/
 
 namespace Schauder.Public
@@ -3581,10 +3628,7 @@ theorem ambient_compact_domain_fixed_point
 end Schauder.Public
 
 /-!
-Publication P2-R03: finite-range interfaces for the complete Schauder theorem.
-The historical proofs, interfaces, and cumulative 60-target R02 audit
-manifest are preserved unchanged. These are mathematical corollaries, not
-new assumptions or alternative fixed-point principles.
+## Finite-image corollaries
 -/
 
 namespace Schauder.Public
@@ -3626,9 +3670,7 @@ theorem ambient_finite_image_fixed_point
 end Schauder.Public
 
 /-!
-Publication P2-R04: public set-image fixed point statements and a concrete
-interval application. All R03 declarations and 63 audits remain intact.
-No new axioms, theorem grants, or additional mathematical assumptions.
+## Ordinary set images and interval applications
 -/
 
 namespace Schauder.Public
@@ -3680,10 +3722,7 @@ theorem unit_interval_fixed_point
 end Schauder.Public
 
 /-!
-Publication P2-R05: two convenience corollaries of the certified
-compact-image theorem, with all 66 preceding audit targets preserved.
-No additional fixed-point grant, ambient completeness, or closedness
-assumption is introduced into the general compact-image interface.
+## Globally continuous ambient maps
 -/
 
 namespace Schauder.Public
@@ -3717,9 +3756,7 @@ theorem closed_interval_fixed_point
 end Schauder.Public
 
 /-!
-Publication P2-R06: a globally continuous interval corollary and a
-specific affine-map application of the independently certified theorem.
-All 68 cumulative prior audit targets are preserved verbatim.
+## Interval corollaries and affine examples
 -/
 
 namespace Schauder.Public
@@ -3754,9 +3791,7 @@ theorem unit_interval_affine_average_fixed_point :
 end Schauder.Public
 
 /-!
-Publication P2-R07: reflected-interval examples derived from the
-certified real-interval Schauder interface.
-The cumulative 70 R06 audit targets remain unchanged.
+## Reflection examples
 -/
 
 namespace Schauder.Public
@@ -3787,9 +3822,7 @@ theorem unit_interval_reflection_fixed_point :
 end Schauder.Public
 
 /-!
-Publication P2-R08: affine and nonlinear examples using the Schauder
-public API. The cumulative R07 source and all 72 audit obligations
-are preserved verbatim; no new fixed-point hypothesis is introduced.
+## Affine and nonlinear examples
 -/
 
 namespace Schauder.Public
@@ -3828,9 +3861,7 @@ theorem unit_interval_quadratic_fixed_point :
 end Schauder.Public
 
 /-!
-Publication P2-R09: constant-map applications on arbitrary convex
-domains, including an explicitly noncompact-domain interface.
-All prior R08 declarations and 74 cumulative audit obligations retained.
+## Constant maps on convex domains
 -/
 
 namespace Schauder.Public
@@ -3865,10 +3896,7 @@ theorem whole_space_constant_map_fixed_point
 end Schauder.Public
 
 /-!
-Publication P2-R11: refine the existential conclusion to locate the
-fixed point in the image of the self-map. The original compact-image
-Schauder statements are not weakened or modified. All 76 R10 audit
-targets are retained in their original order.
+## Fixed points in the image
 -/
 
 namespace Schauder.Public
@@ -3903,9 +3931,7 @@ theorem ambient_compact_set_image_fixed_point_in_image
 end Schauder.Public
 
 /-!
-Publication P2-R12: compact/finite-image fixed-point location interfaces
-for ambient self-maps. All R11b proofs and cumulative 78 audit targets
-are retained verbatim.
+## Image localization for ambient maps
 -/
 
 namespace Schauder.Public
@@ -3938,9 +3964,7 @@ theorem ambient_finite_set_image_fixed_point_in_image
 end Schauder.Public
 
 /-!
-Publication P2-R13: image-localized fixed-point conclusions for compact
-convex domains and finite-range subtype self-maps. Every R12 theorem
-and all 80 cumulative certified audit targets remain unchanged.
+## Image localization for compact domains
 -/
 
 namespace Schauder.Public
